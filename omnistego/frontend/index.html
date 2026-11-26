@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OmniStego — Multi-Media Steganography Suite</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="bg-grid" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 2L3 6v6c0 5.25 3.84 10.16 9 11.34 5.16-1.18 9-6.09 9-11.34V6l-9-4z"/>
+            <circle cx="12" cy="11" r="3"/>
+          </svg>
+        </div>
+        <div>
+          <h1>OmniStego</h1>
+          <p class="subtitle">AES-256-GCM + Multi-Media Steganography Suite</p>
+        </div>
+      </div>
+
+      <div class="security-badges">
+        <span class="badge badge-accent">AES-256-GCM</span>
+        <span class="badge">PBKDF2 · 100k</span>
+        <span class="badge badge-ok" id="server-status">● API Ready</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-shell">
+    <!-- Primary Mode Tabs (FR-06.1) -->
+    <nav class="mode-tabs" role="tablist" aria-label="Mode Steganografi">
+      <button class="tab-btn active" id="tab-encode" data-tab="encode" role="tab" aria-selected="true">
+        <span class="tab-dot"></span> Encode (Sisipkan)
+      </button>
+      <button class="tab-btn" id="tab-decode" data-tab="decode" role="tab" aria-selected="false">
+        <span class="tab-dot"></span> Decode (Ekstrak)
+      </button>
+    </nav>
+
+    <!-- ENCODE PANEL -->
+    <section id="panel-encode" class="panel active" role="tabpanel" aria-labelledby="tab-encode">
+      <div class="grid-two">
+        <!-- Left Column: Carrier Media -->
+        <div class="card">
+          <div class="card-header">
+            <h2>1. Media Pembawa (Carrier)</h2>
+            <div class="pill-switch" id="encode-carrier-kind">
+              <button type="button" class="pill active" data-kind="file">File Media</button>
+              <button type="button" class="pill" data-kind="text">Teks Unicode</button>
+            </div>
+          </div>
+
+          <!-- File Carrier Dropzone -->
+          <div id="encode-file-carrier-box">
+            <div class="dropzone" id="encode-dropzone" tabindex="0">
+              <input type="file" id="encode-carrier-input" hidden accept=".png,.bmp,.jpg,.jpeg,.webp,.tiff,.tif,.wav,.flac,.mp4,.avi,.mkv" />
+              <div class="dropzone-icon">⬆</div>
+              <p class="dropzone-title">Drag &amp; drop file Gambar, Audio, atau Video</p>
+              <p class="dropzone-hint">PNG, BMP, JPG, WEBP · WAV, FLAC · MP4, AVI, MKV</p>
+              <button type="button" class="btn btn-secondary btn-sm" id="encode-browse-btn">Pilih File</button>
+            </div>
+
+            <div class="file-meta hidden" id="encode-carrier-meta">
+              <div class="file-meta-row">
+                <div>
+                  <span class="detected-tag" id="encode-detected-type">AUTO</span>
+                  <strong id="encode-carrier-name">filename.png</strong>
+                </div>
+                <button type="button" class="btn-link" id="encode-clear-carrier">Ganti</button>
+              </div>
+              <p class="muted small" id="encode-carrier-specs"></p>
+            </div>
+          </div>
+
+          <!-- Text Cover Box -->
+          <div id="encode-text-carrier-box" class="hidden">
+            <label class="field-label" for="encode-cover-text">Teks Sampul (Cover Text)</label>
+            <textarea id="encode-cover-text" rows="5" placeholder="Ketik teks normal yang akan terlihat oleh publik..."></textarea>
+            <p class="muted small">Karakter Zero-Width (U+200B, U+200C, U+200D, U+2060) disisipkan di tengah teks agar aman saat copy-paste.</p>
+          </div>
+
+          <!-- Media-Specific Options -->
+          <div id="encode-options-image" class="options-group hidden">
+            <h3>Opsi Steganografi Gambar</h3>
+            <div class="form-row">
+              <div class="field">
+                <label for="img-lsb-bits">Kedalaman LSB</label>
+                <select id="img-lsb-bits">
+                  <option value="1" selected>1-bit LSB (Kualitas Terbaik)</option>
+                  <option value="2">2-bit LSB (Kapasitas 2×)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="img-out-fmt">Format Output Lossless</label>
+                <select id="img-out-fmt">
+                  <option value="png" selected>.PNG (Lossless)</option>
+                  <option value="bmp">.BMP (Uncompressed)</option>
+                </select>
+              </div>
+            </div>
+            <label class="checkbox-row">
+              <input type="checkbox" id="img-randomized" checked />
+              <span>Randomized LSB berbasis seed password (anti-steganalisis)</span>
+            </label>
+          </div>
+
+          <div id="encode-options-audio" class="options-group hidden">
+            <h3>Opsi Steganografi Audio</h3>
+            <div class="form-row">
+              <div class="field">
+                <label for="audio-lsb-bits">Kedalaman LSB</label>
+                <select id="audio-lsb-bits">
+                  <option value="1" selected>1-bit LSB (Transparan)</option>
+                  <option value="2">2-bit LSB (Kapasitas 2×)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="audio-out-fmt">Format Output Lossless</label>
+                <select id="audio-out-fmt">
+                  <option value="wav" selected>.WAV (PCM)</option>
+                  <option value="flac">.FLAC (Lossless)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div id="encode-options-video" class="options-group hidden">
+            <h3>Opsi Steganografi Video</h3>
+            <div class="form-row">
+              <div class="field">
+                <label for="video-mode">Mode Penyisipan</label>
+                <select id="video-mode">
+                  <option value="frame_lsb" selected>Frame-LSB (Lossless Container)</option>
+                  <option value="metadata">Metadata / UUID Box (MP4)</option>
+                </select>
+              </div>
+              <div class="field" id="video-fmt-wrap">
+                <label for="video-out-fmt">Container &amp; Codec</label>
+                <select id="video-out-fmt">
+                  <option value="mkv:ffv1" selected>.MKV (FFV1 Lossless)</option>
+                  <option value="mkv:png">.MKV (PNG Lossless)</option>
+                  <option value="avi:ffv1">.AVI (FFV1 Lossless)</option>
+                </select>
+              </div>
+            </div>
+            <div class="field" id="video-lsb-wrap">
+              <label for="video-lsb-bits">Kedalaman LSB Frame</label>
+              <select id="video-lsb-bits">
+                <option value="1" selected>1-bit LSB</option>
+                <option value="2">2-bit LSB</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Column: Secret Payload + Password + Capacity Meter -->
+        <div class="card">
+          <div class="card-header">
+            <h2>2. Pesan / File Rahasia &amp; Kunci</h2>
+            <div class="pill-switch" id="encode-payload-kind">
+              <button type="button" class="pill active" data-payload="text">Pesan Teks</button>
+              <button type="button" class="pill" data-payload="file">File Biner</button>
+            </div>
+          </div>
+
+          <div id="payload-text-box">
+            <label class="field-label" for="secret-text">Pesan Rahasia (UTF-8)</label>
+            <textarea id="secret-text" rows="5" placeholder="Tulis pesan rahasia yang akan dienkripsi dengan AES-256-GCM..."></textarea>
+          </div>
+
+          <div id="payload-file-box" class="hidden">
+            <label class="field-label" for="secret-file-input">File Rahasia (Dokumen, Kunci, Arsip)</label>
+            <div class="file-picker-box">
+              <input type="file" id="secret-file-input" />
+              <p class="muted small" id="secret-file-info">Belum ada file dipilih.</p>
+            </div>
+          </div>
+
+          <!-- Capacity Meter (FR-06.3) -->
+          <div class="capacity-box" id="capacity-box">
+            <div class="capacity-header">
+              <span>Kapasitas Media Terpakai</span>
+              <span class="mono" id="capacity-numbers">0 B / —</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" id="capacity-bar"></div>
+            </div>
+            <p class="muted small" id="capacity-hint">Pilih media carrier untuk menghitung kapasitas maksimal.</p>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="encode-password">Password Enkripsi (AES-256-GCM)</label>
+            <div class="pw-wrap">
+              <input type="password" id="encode-password" placeholder="Masukkan password kuat..." autocomplete="new-password" />
+              <button type="button" class="btn-icon toggle-pw" data-target="encode-password" title="Tampilkan password">👁</button>
+            </div>
+          </div>
+
+          <div class="error-banner hidden" id="encode-error"></div>
+
+          <button type="button" class="btn btn-primary btn-block" id="encode-submit-btn">
+            <span>Enkripsi &amp; Sisipkan Pesan</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Encode Result Card -->
+      <div class="card result-card hidden" id="encode-result">
+        <div class="card-header">
+          <h2>Hasil Steganografi</h2>
+          <span class="badge badge-ok" id="encode-elapsed-badge">0 ms</span>
+        </div>
+
+        <div class="metrics-grid" id="encode-metrics"></div>
+
+        <!-- Text Output -->
+        <div id="encode-result-text-wrap" class="hidden">
+          <label class="field-label" for="encode-result-text">Stego-Text (Siap Copy-Paste)</label>
+          <textarea id="encode-result-text" rows="4" readonly></textarea>
+          <div class="action-row">
+            <button type="button" class="btn btn-primary" id="copy-stego-text-btn">Salin Stego-Text</button>
+          </div>
+        </div>
+
+        <!-- Media Preview & Download (FR-06.4 & Before/After) -->
+        <div id="encode-result-media-wrap" class="hidden">
+          <div class="compare-grid" id="encode-compare-grid"></div>
+          <div class="action-row">
+            <a class="btn btn-primary" id="encode-download-btn" href="#" download>
+              ⬇ Unduh File Stego (One-Click Download)
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- DECODE PANEL -->
+    <section id="panel-decode" class="panel hidden" role="tabpanel" aria-labelledby="tab-decode">
+      <div class="grid-two">
+        <div class="card">
+          <div class="card-header">
+            <h2>1. Media Stego</h2>
+            <div class="pill-switch" id="decode-carrier-kind">
+              <button type="button" class="pill active" data-kind="file">File Stego</button>
+              <button type="button" class="pill" data-kind="text">Teks Unicode</button>
+            </div>
+          </div>
+
+          <div id="decode-file-carrier-box">
+            <div class="dropzone" id="decode-dropzone" tabindex="0">
+              <input type="file" id="decode-stego-input" hidden accept=".png,.bmp,.jpg,.jpeg,.webp,.tiff,.tif,.wav,.flac,.mp4,.avi,.mkv" />
+              <div class="dropzone-icon">🔍</div>
+              <p class="dropzone-title">Drag &amp; drop file Stego untuk diekstrak</p>
+              <p class="dropzone-hint">Auto-detect: PNG, BMP · WAV, FLAC · MKV, AVI, MP4</p>
+              <button type="button" class="btn btn-secondary btn-sm" id="decode-browse-btn">Pilih File Stego</button>
+            </div>
+
+            <div class="file-meta hidden" id="decode-carrier-meta">
+              <div class="file-meta-row">
+                <div>
+                  <span class="detected-tag" id="decode-detected-type">AUTO</span>
+                  <strong id="decode-carrier-name">stego.png</strong>
+                </div>
+                <button type="button" class="btn-link" id="decode-clear-carrier">Ganti</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="decode-text-carrier-box" class="hidden">
+            <label class="field-label" for="decode-stego-text">Tempel Teks Stego</label>
+            <textarea id="decode-stego-text" rows="5" placeholder="Tempel teks yang berisi karakter Unicode tersembunyi..."></textarea>
+          </div>
+
+          <div id="decode-options-lsb" class="options-group hidden">
+            <h3>Parameter Ekstraksi</h3>
+            <div class="form-row">
+              <div class="field">
+                <label for="decode-lsb-bits">Kedalaman LSB</label>
+                <select id="decode-lsb-bits">
+                  <option value="1" selected>1-bit LSB</option>
+                  <option value="2">2-bit LSB</option>
+                </select>
+              </div>
+              <div class="field hidden" id="decode-video-mode-wrap">
+                <label for="decode-video-mode">Mode Video</label>
+                <select id="decode-video-mode">
+                  <option value="auto" selected>Deteksi Otomatis</option>
+                  <option value="frame_lsb">Frame-LSB</option>
+                  <option value="metadata">MP4 UUID Box</option>
+                </select>
+              </div>
+            </div>
+            <label class="checkbox-row hidden" id="decode-img-random-wrap">
+              <input type="checkbox" id="decode-img-randomized" checked />
+              <span>Randomized LSB (sesuai saat encode)</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>2. Verifikasi &amp; Dekripsi</h2>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="decode-password">Password Dekripsi</label>
+            <div class="pw-wrap">
+              <input type="password" id="decode-password" placeholder="Masukkan password yang sama saat encode..." autocomplete="current-password" />
+              <button type="button" class="btn-icon toggle-pw" data-target="decode-password" title="Tampilkan password">👁</button>
+            </div>
+          </div>
+
+          <div class="info-box">
+            <p class="small muted">
+              Pipeline ekstraksi akan memvalidasi magic header <code>STEGv1</code>, mengekstrak bitstream, lalu memverifikasi integritas tag autentikasi <strong>AES-256-GCM</strong>.
+            </p>
+          </div>
+
+          <div class="error-banner hidden" id="decode-error"></div>
+
+          <button type="button" class="btn btn-primary btn-block" id="decode-submit-btn">
+            <span>Ekstrak &amp; Dekripsi Pesan</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Decode Result Card -->
+      <div class="card result-card hidden" id="decode-result">
+        <div class="card-header">
+          <h2>Data Berhasil Diekstrak</h2>
+          <span class="badge badge-ok" id="decode-elapsed-badge">0 ms</span>
+        </div>
+
+        <div class="metrics-grid" id="decode-metrics"></div>
+
+        <div id="decode-result-text-wrap" class="hidden">
+          <label class="field-label" for="decode-result-text">Pesan Rahasia Terdekripsi</label>
+          <textarea id="decode-result-text" rows="5" readonly></textarea>
+          <div class="action-row">
+            <button type="button" class="btn btn-primary" id="copy-decoded-text-btn">Salin Pesan</button>
+          </div>
+        </div>
+
+        <div id="decode-result-file-wrap" class="hidden">
+          <div class="action-row">
+            <a class="btn btn-primary" id="decode-download-btn" href="#" download>
+              ⬇ Unduh File Rahasia
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer container">
+    <p>OmniStego · Stateless Ephemeral Processing (file sementara dihapus otomatis ≤ 15 menit)</p>
+  </footer>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
+

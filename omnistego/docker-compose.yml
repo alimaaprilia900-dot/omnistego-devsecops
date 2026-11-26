@@ -1,0 +1,12 @@
+services:
+  omnistego:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: omnistego-app
+    ports:
+      - "8000:8000"
+    environment:
+      - OMNISTEGO_TMP_DIR=/tmp/omnistego_sessions
+    restart: unless-stopped
+
