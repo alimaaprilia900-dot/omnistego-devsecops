@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: read
+  issues: write
   security-events: write
 
 jobs:
@@ -97,6 +98,7 @@ jobs:
         with:
           target: 'http://127.0.0.1:8000'
           cmd_options: '-a'
+          allow_issue_writing: false
 
       - name: Upload ZAP Security Report Artifact
         if: always()
